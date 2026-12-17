@@ -68,7 +68,7 @@ Each holder pays their own gas to claim.
 
 | Contract | Address |
 |---|---|
-| TestUSD | `<paste full TestUSD address>` |
+| TestUSD | `0xABc1Ba14840831C8348dcca8C53118fB822144cD` |
 | SongFactory | [`0xDa9A831ED31Fc66A93C37193808e6bA9b85C83Ee`](https://sepolia.basescan.org/address/0xDa9A831ED31Fc66A93C37193808e6bA9b85C83Ee) |
 | Test Song #1 | [`0x3dB2F5eF093d5fc89B83E9D66BD967A5d5aA6835`](https://sepolia.basescan.org/address/0x3dB2F5eF093d5fc89B83E9D66BD967A5d5aA6835) |
 | Test Song #2 | [`0x9920ab0F26D34207Efa2fE55c7b2743a1CfAFD94`](https://sepolia.basescan.org/address/0x9920ab0F26D34207Efa2fE55c7b2743a1CfAFD94) |

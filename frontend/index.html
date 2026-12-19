@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Royalty Shares</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+
+
+<style>
+    
+:root{--bg:#fff;--ink:#000;--mute:#4a4a4a;--line:#c8c8c8}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--ink:#fff;--mute:#b5b5b5;--line:#444}}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 24px;border-bottom:1px solid var(--ink)}
+.brand{font-weight:800;letter-spacing:-.02em;font-size:18px}.right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+main{max-width:1040px;margin:0 auto;padding:28px 20px 70px}
+h1{font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:0 0 8px;font-size:clamp(28px,5vw,40px)}
+h2{font-size:16px;font-weight:700;margin:0 0 8px}
+.sub,.mute{color:var(--mute)}.sub{margin:0 0 18px}.mute{font-size:14px}
+.panel,.box{border:1px solid var(--ink);padding:18px;margin-bottom:14px;background:var(--bg)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.between{justify-content:space-between}
+input{flex:1 1 130px;min-width:0;padding:10px;border:1px solid var(--ink);border-radius:0;background:var(--bg);color:var(--ink);font:14px ui-monospace,Menlo,Consolas,monospace}
+button,.btn{padding:10px 18px;border:1px solid var(--ink);border-radius:0;background:var(--ink);color:var(--bg);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;text-decoration:none;display:inline-block}
+button.alt{background:var(--bg);color:var(--ink)}button.wide{width:100%}
+button:hover:not(:disabled){opacity:.8}button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.chip{font-size:12px;font-weight:600;padding:2px 10px;border:1px solid var(--ink);white-space:nowrap;border-radius:99px}
+.chip.ok{background:var(--ink);color:var(--bg)}.chip.bad{border-style:dashed}.chip.inf{text-decoration:underline}
+.cover{display:flex;align-items:center;justify-content:center;flex:none;font-weight:800;background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;gap:12px;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--ink);border-radius:0;padding:18px;font:inherit;font-weight:400}
+.card span{display:block}.card b{font-size:18px;font-weight:700}
+.card:hover{background:var(--ink);color:var(--bg);opacity:1!important}.card:hover .mute{color:var(--bg)}
+.card:hover .cover{background:var(--bg);color:var(--ink)}.card:hover .pbar{border-color:var(--bg)}.card:hover .pbar i{background:var(--bg)}
+.card:hover .chip{border-color:var(--bg);color:var(--bg)}.card:hover .chip.ok{background:var(--bg);color:var(--ink)}
+.ct{display:flex;gap:12px;align-items:center}
+.pbar{height:8px;border:1px solid var(--ink);overflow:hidden}.pbar i{display:block;height:100%;background:var(--ink)}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0 0 12px}
+.cell{border:1px solid var(--ink);padding:10px 12px}.cell small{display:block;color:var(--mute);font-size:13px}.cell b{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;margin-top:16px;align-items:start}
+@media(max-width:700px){.cols{grid-template-columns:1fr}}
+.tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--ink)}
+.tabs button{background:transparent;color:var(--mute);border:0;border-bottom:3px solid transparent;padding:8px 12px}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
+.ck{display:flex;gap:8px;align-items:center;font-size:14px;margin:0 0 6px;color:var(--mute)}
+.d{width:18px;height:18px;border-radius:99px;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);flex:none}
+.d.y{background:var(--ink);color:var(--bg)}.d.x{border-style:dashed}.d.n{border-width:4px}
+.addr{font:13px ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+.link{background:none;color:var(--ink);border:0;padding:0;font-size:14px;margin-bottom:10px;text-decoration:underline}
+#toasts{position:fixed;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;max-width:340px;z-index:9}
+.toast{background:var(--bg);border:1px solid var(--ink);border-left:6px solid var(--ink);padding:10px 12px;font-size:14px}
+.toast.ok::before,#log li.ok::before{content:"✓ ";font-weight:800}.toast.bad::before,#log li.bad::before{content:"! ";font-weight:800}
+.toast.bad{border-left-style:dashed}.toast a,#log a{color:var(--ink);margin-left:6px}
+#log{list-style:none;margin:8px 0 0;padding:0;max-height:220px;overflow:auto}#log li{padding:5px 0;border-top:1px solid var(--line);font-size:13px}
+.hidden{display:none}summary{cursor:pointer;font-weight:600}
+.hero{background:var(--ink);color:var(--bg);padding:52px 36px;margin-bottom:36px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:36px;align-items:center}
+@media(max-width:760px){.hero{grid-template-columns:1fr;padding:32px 20px}}
+.hero h1{font-size:clamp(42px,8vw,78px);margin-bottom:16px}.hero p{font-size:18px;max-width:36ch;margin:0 0 24px;opacity:.85}
+.hero button,.hero .btn{background:var(--bg);color:var(--ink);border-color:var(--bg)}.hero .btn.alt{background:transparent;color:var(--bg)}
+.hero p.go{font-size:16px;font-weight:600;opacity:1;margin:-10px 0 18px}
+.hero :focus-visible{outline-color:var(--bg)}
+.receipt{border:1px solid var(--bg);padding:20px;font:14px ui-monospace,Menlo,Consolas,monospace}
+.receipt .t{font:800 12px Inter,sans-serif;letter-spacing:.12em;margin-bottom:10px;opacity:.75}
+.receipt .ln{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px dashed var(--bg)}
+.receipt .ln:first-child{border-top:0;padding-top:0}
+.receipt .big{font:800 26px Inter,sans-serif;letter-spacing:-.02em}
+.sec{margin-bottom:40px}.sec>h2{font-size:26px;font-weight:800;letter-spacing:-.02em;margin-bottom:14px}
+.steps,.fcards,.rules{display:grid;gap:12px}
+.steps{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.fcards{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.rules{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.st,.fc{border:1px solid var(--ink);padding:18px;display:flex;flex-direction:column;gap:6px}
+.st .n{font-size:40px;font-weight:800;line-height:1;letter-spacing:-.04em}.st b,.fc b{font-size:17px}
+.fc small{font-weight:800;letter-spacing:.1em;font-size:11px;text-transform:uppercase}
+.fc p,.st p{margin:0;color:var(--mute);font-size:14px}
+.rl{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--ink)}
+.foot{border-top:1px solid var(--ink);padding-top:16px;color:var(--mute);font-size:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header class="bar"><span class="brand">Royalty Shares</span>
+<span class="right"><span class="chip hidden" id="net"></span><span class="chip hidden" id="who"></span></span></header>
+<main>
+<div id="view"></div>
+<details class="panel" style="margin-top:20px"><summary>Activity log</summary><ul id="log"></ul></details>
+</main>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+var FACTORY = new URLSearchParams(location.search).get("factory") || "0xDa9A831ED31Fc66A93C37193808e6bA9b85C83Ee";
+var FACTORY_ABI = ["function usd() view returns (address)","function getSongs() view returns (address[])","function createSong(string,string,string,uint256,uint256) returns (address)"];
+var SONG_ABI = ["function name() view returns (string)","function symbol() view returns (string)","function artist() view returns (string)","function totalSupply() view returns (uint256)","function balanceOf(address) view returns (uint256)","function owner() view returns (address)","function isApproved(address) view returns (bool)","function pricePerShare() view returns (uint256)","function claimable(address) view returns (uint256)","function royaltyPerShare() view returns (uint256)","function transfer(address,uint256) returns (bool)","function buy(uint256)","function claim()","function deposit(uint256)","function approveInvestor(address)","function removeInvestor(address)"];
+var USD_ABI = ["function balanceOf(address) view returns (uint256)","function allowance(address,address) view returns (uint256)","function approve(address,uint256) returns (bool)","function faucet()"];
+var EXP = {11155111: "https://sepolia.etherscan.io/tx/", 84532: "https://sepolia.basescan.org/tx/"};
+var $ = function (id) { return document.getElementById(id); };
+var provider, signer, me, factory, usd, chainId, usdBal, songs = [], ci = -1, tab = "o", busy = false;
+var WEI = ethers.constants.WeiPerEther;
+
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function money(b) { return "$" + Number(ethers.utils.formatUnits(b, 18)).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+function num(b) { return Number(ethers.utils.formatUnits(b, 18)).toLocaleString(undefined, {maximumFractionDigits: 4}); }
+function short(a) { return a.slice(0, 6) + "…" + a.slice(-4); }
+function hue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
+function cover(name, sz) {
+  var ini = name.replace(/[^A-Za-z0-9 ]/g, "").split(" ").filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase() || "♪";
+  return '<span class="cover" style="--h:' + hue(name) + ';width:' + sz + 'px;height:' + sz + 'px;font-size:' + sz / 3 + 'px">' + esc(ini) + '</span>';
+}
+function pctSold(s) { return s.supply.isZero() ? 0 : Number(ethers.utils.formatUnits(s.supply.sub(s.left), 18)) / Number(ethers.utils.formatUnits(s.supply, 18)) * 100; }
+function ck(c, t) { return '<div class="ck"><span class="d ' + c + '">' + (c === "y" ? "✓" : c === "x" ? "!" : c === "n" ? "●" : "") + '</span>' + t + '</div>'; }
+
+function log(msg, cls, hash) {
+  var link = hash && EXP[chainId] ? ' <a href="' + EXP[chainId] + hash + '" target="_blank" rel="noopener">View on block explorer</a>' : "";
+  var li = document.createElement("li");
+  li.className = cls || ""; li.innerHTML = esc(new Date().toLocaleTimeString() + "  " + msg) + link;
+  $("log").prepend(li);
+  var t = document.createElement("div");
+  t.className = "toast " + (cls || ""); t.innerHTML = esc(msg) + link;
+  $("toasts").appendChild(t);
+  setTimeout(function () { t.remove(); }, cls === "bad" ? 9000 : 6000);
+}
+
+function explain(e) {
+  if (e.code === 4001 || e.code === "ACTION_REJECTED") return "You cancelled the request in your wallet.";
+  if (e.code === "INSUFFICIENT_FUNDS") return "Not enough test ETH to pay the gas fee.";
+  var text = String(e.message) + (e.error && e.error.message || "") + JSON.stringify(e.data || {}) + (e.error && JSON.stringify(e.error.data || {}) || "");
+  var m = text.match(/(Sender|Receiver) is not KYC approved|Nothing to claim|Buy at least 1 share|Deposit more than 0|Shares must be 1 to 1,000,000|Price must be at least \$1|(Title|Artist|Symbol) must be[^"\\]*/);
+  if (m) return "Rejected: " + m[0] + ".";
+  if (/118cdaa7|OwnableUnauthorizedAccount/.test(text)) return "Rejected: only the issuer can do this.";
+  if (/e450d38c|InsufficientBalance/.test(text)) return "Rejected: not enough shares or TestUSD.";
+  if (/fb8f41b2|InsufficientAllowance/.test(text)) return "Rejected: the contract has not been given permission to spend that TestUSD.";
+  return "Transaction failed. Check your inputs and your test ETH balance.";
+}
+
+async function track(tx, label) { log("Submitted. Waiting for the network...", "", tx.hash); await tx.wait(); log(label, "ok", tx.hash); }
+async function act(fn) {
+  if (busy) return; busy = true;
+  Array.prototype.forEach.call(document.querySelectorAll("button"), function (b) { b.disabled = true; });
+  try { await fn(); } catch (e) { log(explain(e), "bad"); }
+  busy = false; await refreshCur();
+}
+
+async function fetchSong(addr) {
+  var c = new ethers.Contract(addr, SONG_ABI, signer);
+  var r = await Promise.all([c.name(), c.symbol(), c.artist(), c.pricePerShare(), c.totalSupply(), c.owner(), c.balanceOf(me), c.claimable(me), c.isApproved(me), c.royaltyPerShare()]);
+  return {addr: addr, c: c, name: r[0], symbol: r[1], artist: r[2], price: r[3], supply: r[4], owner: r[5], mine: r[6], claim: r[7], ok: r[8], rps: r[9],
+    left: await c.balanceOf(r[5]), isOwner: r[5].toLowerCase() === me.toLowerCase()};
+}
+async function loadSongs() {
+  var addrs = await factory.getSongs();
+  songs = await Promise.all(addrs.map(fetchSong));
+  usdBal = await usd.balanceOf(me);
+}
+async function refreshCur() {
+  try {
+    if (ci >= 0) { songs[ci] = await fetchSong(songs[ci].addr); usdBal = await usd.balanceOf(me); renderSong(); }
+    else { await loadSongs(); renderMarket(); }
+  } catch (e) { console.error(e); }
+}
+
+async function connect() {
+  if (!window.ethereum) return log("MetaMask not found. Open this page through a local server (see the README).", "bad");
+  if (!ethers.utils.isAddress(FACTORY)) return log("The factory address in this page is not valid.", "bad");
+  try {
+    provider = new ethers.providers.Web3Provider(window.ethereum, "any");
+    await provider.send("eth_requestAccounts", []);
+    var cid = parseInt(await provider.send("eth_chainId", []), 16);
+    if (!EXP[cid]) {
+      log("Switching MetaMask to Base Sepolia (confirm in MetaMask)...");
+      try { await provider.send("wallet_switchEthereumChain", [{chainId: "0x14a34"}]); }
+      catch (se) {
+        if (se.code === 4902) await provider.send("wallet_addEthereumChain", [{chainId: "0x14a34", chainName: "Base Sepolia", nativeCurrency: {name: "ETH", symbol: "ETH", decimals: 18}, rpcUrls: ["https://sepolia.base.org"], blockExplorerUrls: ["https://sepolia.basescan.org"]}]);
+        else throw se;
+      }
+    }
+    signer = provider.getSigner(); me = await signer.getAddress(); chainId = (await provider.getNetwork()).chainId;
+    if ((await provider.getCode(FACTORY)) === "0x") return log("No song factory found at that address on this network (chain " + chainId + ").", "bad");
+    factory = new ethers.Contract(FACTORY, FACTORY_ABI, signer);
+    usd = new ethers.Contract(await factory.usd(), USD_ABI, signer);
+    $("net").textContent = chainId === 84532 ? "Base Sepolia" : "Sepolia"; $("who").textContent = short(me);
+    $("net").classList.remove("hidden"); $("who").classList.remove("hidden");
+    ci = -1; await loadSongs(); renderMarket();
+  } catch (e) { console.error(e); log("Could not connect: " + String(e.message || e).slice(0, 140), "bad"); }
+}
+
+function renderIntro() {
+  $("view").innerHTML = `
+  <section class="hero">
+    <div>
+      <h1>Own a slice of a song.</h1>
+      <p>Buy shares in a track and earn a cut every time it earns. The rules are enforced by code, not by a middleman.</p>
+      <p class="go">Connect wallet to get started.</p>
+      <div class="row"><button id="conn2">Connect wallet</button><a class="btn alt" href="#how">How it works</a></div>
+    </div>
+    <div class="receipt" aria-label="Example of how a purchase pays out">
+      <div class="ln"><span>You buy 100 of 1,000 shares</span><span>$100.00</span></div>
+      <div class="ln"><span>Issuer deposits royalties</span><span>$200.00</span></div>
+      <div class="ln"><span>Your cut (10%)</span><span class="big">$20.00</span></div>
+      <div class="ln"><span>Status</span><span>✓ Ready to claim</span></div>
+    </div>
+  </section>
+  <section class="sec" id="how"><h2>How it works</h2><div class="steps">
+    <div class="st"><span class="n">1</span><b>Connect</b><p>Link your wallet. The page switches to the test network for you.</p></div>
+    <div class="st"><span class="n">2</span><b>Get approved</b><p>The song's issuer approves your wallet. This is the KYC step.</p></div>
+    <div class="st"><span class="n">3</span><b>Buy shares</b><p>Pay with TestUSD and own a slice of the song.</p></div>
+    <div class="st"><span class="n">4</span><b>Earn</b><p>When income is deposited, claim your cut whenever you like.</p></div>
+  </div></section>
+  <section class="sec"><h2>What you can do</h2><div class="fcards">
+    <div class="fc"><small>Investor</small><b>Browse songs</b><p>See every song with its price, how much has sold, and what you own.</p></div>
+    <div class="fc"><small>Artist</small><b>Create a song</b><p>Set a title, share count and price. You become its issuer.</p></div>
+    <div class="fc"><small>Investor</small><b>Buy shares</b><p>The page handles the permission step and the purchase for you.</p></div>
+    <div class="fc"><small>Investor</small><b>Send shares</b><p>Move shares to another approved wallet. Unapproved wallets are rejected.</p></div>
+    <div class="fc"><small>Investor</small><b>Claim royalties</b><p>Collect your cut any time. Royalties you earned stay yours if you sell.</p></div>
+    <div class="fc"><small>Issuer</small><b>Approve investors</b><p>Only approved wallets can hold shares. You control the list for your song.</p></div>
+    <div class="fc"><small>Issuer</small><b>Deposit income</b><p>Add royalty income and it is split across every share automatically.</p></div>
+    <div class="fc"><small>Everyone</small><b>Check the record</b><p>Every action has a public receipt on the block explorer.</p></div>
+  </div></section>
+  <section class="sec"><h2>What the code enforces</h2><div class="rules">
+    <div class="rl"><span class="d y">✓</span><span>Only approved wallets can hold or receive shares.</span></div>
+    <div class="rl"><span class="d y">✓</span><span>Royalties are split per share, automatically.</span></div>
+    <div class="rl"><span class="d y">✓</span><span>You collect your own money. Nobody sends it for you.</span></div>
+    <div class="rl"><span class="d y">✓</span><span>Sell your shares and keep what you already earned.</span></div>
+  </div></section>
+  <div class="foot"><span>Demo on a test network with pretend money. TestUSD has no real value.</span></div>`;
+  $("conn2").onclick = connect;
+}
+
+function renderMarket() {
+  ci = -1;
+  var cards = songs.map(function (s, i) {
+    var p = pctSold(s);
+    return '<button class="card" data-act="open" data-i="' + i + '"><span class="ct">' + cover(s.name, 52) + '<span><b>' + esc(s.name) + '</b><span class="mute">' + esc(s.artist) + '</span></span></span>' +
+      '<span class="row between mute"><span>' + money(s.price) + ' per share</span><span>' + p.toFixed(0) + '% sold</span></span><span class="pbar"><i style="width:' + p + '%;display:block"></i></span>' +
+      '<span class="row">' + (s.mine.gt(0) ? '<span class="chip inf">You own ' + num(s.mine) + '</span>' : "") + (s.isOwner ? '<span class="chip">Your song</span>' : "") + '</span></button>';
+  }).reverse().join("");
+  $("view").innerHTML = '<div class="row between" style="margin-bottom:16px"><h1 style="margin:0">Browse songs</h1><button data-act="new">Create a song</button></div>' +
+    '<div class="panel hidden" id="create"><h2>Create a song</h2><p class="mute">You become the issuer and receive all the shares. Price is in whole TestUSD dollars.</p><div class="row">' +
+    '<input id="f_title" placeholder="Song title" maxlength="60" aria-label="Song title"><input id="f_artist" placeholder="Artist name" maxlength="60" aria-label="Artist name"><input id="f_sym" placeholder="Symbol (e.g. SONG3)" maxlength="10" aria-label="Symbol">' +
+    '<input id="f_shares" type="number" min="1" max="1000000" step="1" placeholder="Total shares" aria-label="Total shares"><input id="f_price" type="number" min="1" step="1" placeholder="Price per share ($)" aria-label="Price per share"><button data-act="create">Create song</button></div></div>' +
+    '<div class="grid">' + (cards || '<div class="panel">No songs yet. Create the first one.</div>') + '</div>';
+}
+
+function renderSong() {
+  var s = songs[ci], p = pctSold(s), left = Math.floor(Number(ethers.utils.formatUnits(s.left, 18))), total = Number(ethers.utils.formatUnits(s.supply, 18));
+  var paid = s.rps.mul(s.supply).div(WEI), tabs = [["o", "Overview"], ["p", "My portfolio"]];
+  if (s.isOwner) tabs.push(["i", "Issuer tools"]); else if (tab === "i") tab = "o";
+  var pane = "";
+  if (tab === "o") pane = '<p style="margin:0 0 10px">Own a share of this song’s royalty income. The issuer deposits income, and it is split automatically across all ' + total.toLocaleString() + ' shares.</p>' +
+    ck("y", "Get approved by the issuer (KYC)") + ck("y", "Buy shares with TestUSD") + ck("y", "Claim royalties whenever you like") +
+    '<p class="mute" style="margin-top:10px">Issuer <span class="addr">' + short(s.owner) + '</span> · Contract <a class="addr" href="' + EXP[chainId].replace("/tx/", "/address/") + s.addr + '" target="_blank" rel="noopener">' + short(s.addr) + '</a></p>';
+  if (tab === "p") pane = '<div class="strip"><div class="cell"><small>Your shares</small><b>' + num(s.mine) + '</b></div><div class="cell"><small>Value at ' + money(s.price) + '</small><b>' + money(s.mine.mul(s.price).div(WEI)) + '</b></div><div class="cell"><small>Wallet TestUSD</small><b>' + money(usdBal) + '</b></div></div>' +
+    '<div class="box row between"><div><div class="mute">Royalties to claim</div><b style="font:600 24px Fraunces,Georgia,serif">' + money(s.claim) + '</b></div><button data-act="claim">Claim royalties</button></div>' +
+    '<div class="box"><h2>Send shares</h2><div class="row"><input id="to" placeholder="Recipient 0x…" aria-label="Recipient"><input id="amt" type="number" min="0" step="any" placeholder="Shares" style="flex:0 1 90px" aria-label="Shares to send"><button data-act="send">Send</button></div><p class="mute" style="margin:8px 0 0">Only approved wallets can receive shares.</p></div>';
+  if (tab === "i") pane = '<div class="box"><h2>Approve investors</h2><p class="mute">The KYC step: only approved wallets can hold shares of this song.</p><div class="row"><input id="inv" placeholder="Investor 0x…" aria-label="Investor address"><button data-act="approve">Approve</button><button class="alt" data-act="remove">Remove</button></div></div>';
+  var side;
+  if (s.isOwner) side = '<h2>Deposit royalty income</h2><p class="mute">Splits automatically across all ' + total.toLocaleString() + ' shares.</p><div class="row"><input id="dep" type="number" min="0" step="any" placeholder="TestUSD amount" aria-label="Deposit amount"></div><p class="mute" id="depnote" style="margin:8px 0">&nbsp;</p><button class="wide" data-act="deposit">Deposit income</button><button class="alt wide" style="margin-top:8px" data-act="faucet">Get 1,000 TestUSD</button><p class="mute" style="margin:8px 0 0">2 wallet confirmations: permission, then deposit.</p>';
+  else {
+    var hasUsd = usdBal.gt(0);
+    side = '<h2>Buy shares</h2>' + ck("y", "Wallet connected") + ck(s.ok ? "y" : "x", s.ok ? "KYC approved" : "KYC approval pending") + ck(hasUsd ? "y" : "", hasUsd ? "TestUSD in wallet (" + money(usdBal) + ")" : "Get TestUSD") + ck(s.ok && hasUsd ? "n" : "", "Choose how many shares");
+    if (!s.ok) side += '<div class="box" style="margin:10px 0"><div class="mute">Your wallet is not approved for this song yet. Send this address to the issuer:</div><div class="row" style="margin-top:6px"><span class="addr">' + esc(me) + '</span><button class="alt" data-act="copy">Copy</button></div></div><button class="wide" disabled>Waiting for approval</button>';
+    else if (left < 1) side += '<button class="wide" style="margin-top:10px" disabled>Sold out</button>';
+    else side += '<div class="row" style="margin:10px 0"><button class="alt" data-act="minus" aria-label="Fewer shares">−</button><input id="qty" type="number" min="1" max="' + left + '" step="1" value="' + Math.min(10, left) + '" style="flex:0 1 80px;text-align:center" aria-label="Number of shares"><button class="alt" data-act="plus" aria-label="More shares">+</button><span class="mute">shares</span></div><div class="row between" style="margin-bottom:10px"><span class="mute">Total</span><b id="tot"></b></div><button class="wide" data-act="buy">Buy shares</button><p class="mute" style="margin:8px 0 0">2 wallet confirmations: permission, then purchase.</p>';
+    side += '<button class="alt wide" style="margin-top:8px" data-act="faucet">Get 1,000 TestUSD</button>';
+  }
+  $("view").innerHTML = '<button class="link" data-act="back">← All songs</button><div class="row" style="margin-bottom:12px">' + cover(s.name, 64) + '<div style="flex:1;min-width:140px"><h1 style="font-size:26px">' + esc(s.name) + '</h1><span class="mute">' + esc(s.artist) + ' · ' + esc(s.symbol) + '</span></div><span class="chip ' + (left > 0 ? "ok" : "bad") + '">' + (left > 0 ? "Sale live" : "Sold out") + '</span>' + (s.isOwner ? '<span class="chip inf">You are the issuer</span>' : "") + '</div>' +
+    '<div class="strip"><div class="cell"><small>Price per share</small><b>' + money(s.price) + '</b></div><div class="cell"><small>Shares sold</small><b>' + (total - left).toLocaleString() + ' / ' + total.toLocaleString() + '</b></div><div class="cell"><small>Shares left</small><b>' + left.toLocaleString() + '</b></div><div class="cell"><small>Royalties paid out</small><b>' + money(paid) + '</b></div></div>' +
+    '<div class="pbar"><i style="width:' + p + '%;display:block"></i></div><div class="mute" style="margin-top:4px">' + p.toFixed(0) + '% of shares sold</div>' +
+    '<div class="cols"><div><div class="tabs">' + tabs.map(function (t) { return '<button data-act="tab" data-t="' + t[0] + '" class="' + (tab === t[0] ? "on" : "") + '">' + t[1] + '</button>'; }).join("") + '</div>' + pane + '</div><div class="box">' + side + '</div></div>';
+  updTot();
+}
+
+function updTot() {
+  var q = $("qty"), s = songs[ci];
+  if (q && $("tot")) { var n = parseInt(q.value, 10); $("tot").textContent = n > 0 ? money(s.price.mul(n)) + " TestUSD" : ""; }
+  var d = $("dep");
+  if (d && $("depnote")) { var a = parseFloat(d.value), t = Number(ethers.utils.formatUnits(s.supply, 18)); $("depnote").textContent = a > 0 ? "= $" + (a / t).toFixed(4) + " per share" : "\u00a0"; }
+}
+
+async function ensureAllowance(cost, why) {
+  if ((await usd.allowance(me, songs[ci].addr)).lt(cost)) {
+    log("Step 1 of 2: give the song permission to spend " + money(cost) + " TestUSD (confirm in MetaMask).");
+    await track(await usd.approve(songs[ci].addr, cost), "Permission granted for " + why + ".");
+  }
+}
+function addrOf(id) { var a = $(id).value.trim(); if (!ethers.utils.isAddress(a)) { log("Enter a valid wallet address.", "bad"); return null; } return a; }
+function amtOf(id) { try { var v = ethers.utils.parseUnits(String($(id).value), 18); if (v.gt(0)) return v; } catch (e) {} log("Enter an amount above 0.", "bad"); return null; }
+
+var A = {
+  open: function (el) { ci = parseInt(el.dataset.i, 10); tab = "o"; refreshCur(); },
+  back: function () { ci = -1; refreshCur(); },
+  tab: function (el) { tab = el.dataset.t; renderSong(); },
+  new: function () { $("create").classList.toggle("hidden"); },
+  copy: function () { navigator.clipboard.writeText(me).then(function () { log("Address copied."); }); },
+  minus: function () { var q = $("qty"); q.value = Math.max(1, (parseInt(q.value, 10) || 1) - 1); updTot(); },
+  plus: function () { var q = $("qty"); q.value = Math.min(parseInt(q.max, 10), (parseInt(q.value, 10) || 0) + 1); updTot(); },
+  faucet: function () { act(async function () { log("Requesting free TestUSD (confirm in MetaMask)..."); await track(await usd.faucet(), "Received 1,000 TestUSD."); }); },
+  create: function () { act(async function () {
+    var t = $("f_title").value.trim(), a = $("f_artist").value.trim(), y = $("f_sym").value.trim(), n = parseInt($("f_shares").value, 10), p = parseInt($("f_price").value, 10);
+    if (!t || !a || !y) return log("Fill in the title, artist and symbol.", "bad");
+    if (!(n >= 1 && n <= 1000000)) return log("Shares must be a whole number from 1 to 1,000,000.", "bad");
+    if (!(p >= 1)) return log("Price must be a whole number of dollars, at least 1.", "bad");
+    log("Creating your song (confirm in MetaMask)...");
+    await track(await factory.createSong(t, y, a, n, p), "Song created: " + t + ".");
+  }); },
+  buy: function () { act(async function () {
+    var s = songs[ci], n = parseInt($("qty").value, 10);
+    if (!(n > 0)) return log("Enter a whole number of shares above 0.", "bad");
+    if (n > Math.floor(Number(ethers.utils.formatUnits(s.left, 18)))) return log("Not that many shares are left.", "bad");
+    if (!(await s.c.isApproved(me))) return log("Rejected: Receiver is not KYC approved. Ask the issuer to approve this wallet.", "bad");
+    var cost = s.price.mul(n);
+    if ((await usd.balanceOf(me)).lt(cost)) return log("Not enough TestUSD. Use \u201cGet 1,000 TestUSD\u201d first.", "bad");
+    await ensureAllowance(cost, "this purchase");
+    log("Step 2 of 2: buying " + n + " shares (confirm in MetaMask).");
+    await track(await s.c.buy(n), "Bought " + n + " shares of " + s.name + ".");
+  }); },
+  claim: function () { act(async function () {
+    var s = songs[ci];
+    if ((await s.c.claimable(me)).isZero()) return log("Nothing to claim yet. Royalties appear after the issuer deposits income.", "bad");
+    log("Claiming royalties (confirm in MetaMask)..."); await track(await s.c.claim(), "Royalties claimed.");
+  }); },
+  send: function () { act(async function () {
+    var to = addrOf("to"); if (!to) return; var v = amtOf("amt"); if (!v) return;
+    log("Sending shares (confirm in MetaMask)..."); await track(await songs[ci].c.transfer(to, v), "Shares sent.");
+  }); },
+  approve: function () { act(async function () { var a = addrOf("inv"); if (!a) return; log("Approving investor (confirm in MetaMask)..."); await track(await songs[ci].c.approveInvestor(a), "Investor approved."); }); },
+  remove: function () { act(async function () { var a = addrOf("inv"); if (!a) return; log("Removing investor (confirm in MetaMask)..."); await track(await songs[ci].c.removeInvestor(a), "Investor removed."); }); },
+  deposit: function () { act(async function () {
+    var v = amtOf("dep"); if (!v) return;
+    if ((await usd.balanceOf(me)).lt(v)) return log("Not enough TestUSD. Use \u201cGet 1,000 TestUSD\u201d first.", "bad");
+    await ensureAllowance(v, "this deposit");
+    log("Step 2 of 2: depositing " + money(v) + " (confirm in MetaMask).");
+    await track(await songs[ci].c.deposit(v), "Deposited " + money(v) + " of royalty income.");
+  }); }
+};
+
+$("view").onclick = function (e) {
+  var el = e.target.closest("[data-act]");
+  if (el && A[el.dataset.act] && !el.disabled) A[el.dataset.act](el);
+};
+$("view").oninput = updTot;
+if (window.ethereum) {
+  window.ethereum.on("accountsChanged", function () { if (signer) connect(); });
+  window.ethereum.on("chainChanged", function () { if (signer) connect(); });
+}
+renderIntro();
+</script>
+</body>
+</html>
